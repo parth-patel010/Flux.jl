@@ -100,6 +100,22 @@ function onehot_along(y, C, dims)
   return yhot
 end
 
+@testset "scalar integer class labels" begin
+  logits = Float32[-1.2, 0.4, 2.1, -0.3, 0.8]
+  label = fill(2)
+  hot = onehot_along(label, length(logits), 1)
+
+  for (loss, input) in ((logitcrossentropy, logits), (crossentropy, softmax(logits)))
+    @test loss(input, 2) ≈ loss(input, label)
+    @test loss(input, 2) ≈ loss(input, hot)
+
+    g = gradient(z -> loss(z, 2), input)[1]
+    @test g ≈ gradient(z -> loss(z, label), input)[1]
+    @test g ≈ gradient(z -> loss(z, hot), input)[1]
+    @test_throws ArgumentError loss(input, 99)
+  end
+end
+
 @testset "crossentropy with class labels" begin
   C = 4
   @testset "size $sz, dims = $dims" for (sz, dims) in (((C, 5), 1), ((C, 2, 3), 1), ((3, C, 5), 2), ((3, 5, C), 3))
