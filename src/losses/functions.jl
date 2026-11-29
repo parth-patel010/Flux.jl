@@ -197,7 +197,7 @@ rather than `softmax` followed by `crossentropy` .
 dimension `dims`, e.g. a vector of length `size(ŷ, 2)` for a matrix `ŷ` and `dims = 1`.
 The loss is then `agg(-log.(ŷ[y] .+ ϵ))`, where `ŷ[y]` are the entries of `ŷ` picked along `dims`
 by the labels, which `agg = identity` returns with the size of `y`.
-This gives the same loss as the one-hot encoding of `y`, without building it.
+This gives the same loss as the one-hot encoding of `y`, without building it. For a single prediction with vector logits, `y` may also be a scalar class label.
 
 Use [`label_smoothing`](@ref) to smooth the true labels as preprocessing before
 computing the loss.
@@ -242,6 +242,7 @@ julia> Flux.crossentropy(y_model, [1, 2, 3, 2, 1])  # integer class labels
 ```
 """
 function crossentropy(ŷ, y; dims = 1, agg = mean, eps::Real = epseltype(ŷ))
+  y isa Integer && (y = fill(y))
   _islabels(ŷ, y, dims) && return agg(.-log.(_upcast(_gather_labels(ŷ, y, dims)) .+ eps))
   ŷ, y = _upcast(ŷ), _upcast(y)
   _check_sizes(ŷ, y)
@@ -260,7 +261,7 @@ but is more numerically stable than using functions [`crossentropy`](@ref)
 and [softmax](@ref Softmax) separately.
 
 As for [`crossentropy`](@ref), `y` can also hold integer class labels in `1:size(ŷ, dims)`,
-with the size of `ŷ` without dimension `dims`. The loss is then
+with the size of `ŷ` without dimension `dims`. For a single prediction with vector logits, `y` may also be a scalar class label. The loss is then
 `agg(logsumexp(ŷ; dims) .- ŷ[y])`, with `ŷ[y]` the entries of `ŷ` picked along `dims` by the labels,
 and has the size of `y` for `agg = identity`.
 
