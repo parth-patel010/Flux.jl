@@ -188,6 +188,13 @@ for (fn, Dims) in ((:conv, DenseConvDims),)
   end
 end
 
+# Linear upsampling computes interpolation weights from the input values, which Nil cannot provide.
+function NNlib.upsample_linear(x::AbstractArray{Nil,N};
+    size::Union{Integer,NTuple{<:Any,Integer}}, align_corners::Bool=true) where {N}
+  spatial_size = size isa Integer ? (size,) : size
+  fill(nil, spatial_size..., Base.size(x)[end-1:end]...)
+end
+
 """
     @autosize (size...,) Chain(Layer(_ => 2), Layer(_), ...)
 
